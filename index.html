@@ -67,7 +67,7 @@ button:active{transform:translateY(6px);box-shadow:none}
   <textarea id="msg" name="komen" rows="4" placeholder="Contoh: Robux dah masuk, seller reply cepat. Recommended!" maxlength="500" required></textarea>
   <label for="gambar">Gambar bukti dah dapat (tak wajib, max 5 MB)</label>
   <p style="margin:0 0 8px;font-size:.9rem">Contoh: screenshot baki Robux atau item yang dah diterima. Tutup username dan info peribadi dulu.</p>
-  <input type="file" id="gambar" accept="image/*">
+  <input type="file" id="gambar" accept="image/jpeg,image/png,image/webp">
   <img id="preview" alt="Gambar yang dipilih" hidden style="max-width:100%;margin-top:10px;border-radius:8px">
   <button>Hantar feedback</button>
   <p id="status" role="status"></p>
@@ -77,12 +77,8 @@ button:active{transform:translateY(6px);box-shadow:none}
 </main>
 <script>
 // Dari Supabase: Project URL dan publishable (anon) key. JANGAN letak secret key.
-const SB_URL = "";
-const SB_KEY = "";
-// Dari Cloudinary: cloud name dan upload preset (unsigned)
-const CLOUD_NAME = "";
-const UPLOAD_PRESET = "";
-
+const SB_URL = "https://asgjkueprielrihkfydi.supabase.co";
+const SB_KEY = "sb_publishable_qhkcckeQ_vwZHVro2R_ECw_P0Jb31vg";
 const pic = document.getElementById("gambar");
 const preview = document.getElementById("preview");
 pic.addEventListener("change", () => {
@@ -98,19 +94,18 @@ f.addEventListener("submit", async e => {
   if (!SB_URL || !SB_KEY) { s.textContent = "Belum disambung: isi SB_URL dan SB_KEY dulu."; return; }
   const file = pic.files[0];
   if (file && file.size > 5 * 1024 * 1024) { s.textContent = "Gambar lebih 5 MB. Pilih yang kecil sikit."; return; }
-  if (file && (!CLOUD_NAME || !UPLOAD_PRESET)) { s.textContent = "Upload gambar belum disambung."; return; }
   const b = f.querySelector("button");
   b.disabled = true;
   s.textContent = "Tengah hantar…";
   try {
     const data = new FormData(f);
     if (file) {
-      const up = new FormData();
-      up.append("file", file);
-      up.append("upload_preset", UPLOAD_PRESET);
-      const res = await fetch("https://api.cloudinary.com/v1_1/" + CLOUD_NAME + "/image/upload", { method: "POST", body: up });
+      const name = "fb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
+      const res = await fetch(SB_URL + "/storage/v1/object/gambar/" + name, {
+        method: "POST", headers: { apikey: SB_KEY, "Content-Type": file.type }, body: file
+      });
       if (!res.ok) throw new Error();
-      data.append("gambar", (await res.json()).secure_url);
+      data.append("gambar", SB_URL + "/storage/v1/object/public/gambar/" + name);
     }
     const r = await fetch(SB_URL + "/rest/v1/feedback", {
       method: "POST",
