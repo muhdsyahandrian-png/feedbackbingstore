@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feedback Bingstore</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffd21f;color:#141414;font:16px/1.5 Rubik,system-ui,sans-serif;padding:24px 16px}
+main{max-width:440px;margin:auto}
+h1{font-size:2.6rem;line-height:1;font-weight:900;margin:0 0 8px}
+form{background:#fff;border:3px solid #141414;border-radius:16px;box-shadow:6px 6px 0 #141414;padding:20px;margin-top:20px}
+label,legend{display:block;font-weight:600;margin:14px 0 6px;padding:0}
+fieldset{border:0;margin:0;padding:0}
+input[type=text],textarea{width:100%;font:inherit;padding:10px;border:2px solid #141414;border-radius:8px;background:#fff;color:#141414}
+.stars{display:flex;flex-direction:row-reverse;justify-content:flex-end}
+.stars input{position:absolute;opacity:0}
+.stars label{font-size:2.4rem;color:#ccc;margin:0;padding:0 4px;cursor:pointer}
+.stars input:checked~label{color:#f2a900}
+.stars input:focus-visible+label{outline:2px solid #141414}
+button{width:100%;margin-top:18px;padding:14px;font:900 1.1rem Rubik,sans-serif;background:#141414;color:#ffd21f;border:0;border-radius:10px;cursor:pointer}
+button:disabled{opacity:.6}
+#status{font-weight:600;min-height:1.5em;margin:12px 0 0}
+.card{background:#fff;border:2px solid #141414;border-radius:12px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.card p{margin:6px 0 0}
+.card img{max-width:100%;margin-top:8px;border-radius:8px}
+body{background:#111 radial-gradient(#ffd21f33 1.5px,transparent 2px) 0 0/22px 22px;color:#fff;overflow-x:hidden}
+.tape{background:#ffd21f;color:#141414;font-weight:900;white-space:nowrap;overflow:hidden;margin:-8px -40px 24px;padding:8px 0;transform:rotate(-3deg)}
+.tape div{display:inline-block;animation:run 12s linear infinite}
+@keyframes run{to{transform:translateX(-50%)}}
+h1{font-size:clamp(3.5rem,19vw,5.5rem);line-height:.85;letter-spacing:-.04em;transform:rotate(-3deg)}
+h1 span{display:block;color:#ffd21f;text-shadow:5px 5px 0 #fff}
+h1 span+span{color:#fff;text-shadow:5px 5px 0 #ffd21f}
+form,.card{color:#141414;box-shadow:8px 8px 0 #ffd21f;border-color:#ffd21f}
+.card{margin-bottom:20px}
+.card strong{color:#141414}
+.stars label{font-size:3rem;transition:transform .15s}
+.stars label:hover,.stars input:checked+label{transform:scale(1.3) rotate(12deg)}
+button{font-size:1.3rem;box-shadow:0 6px 0 #f2a900}
+button:active{transform:translateY(6px);box-shadow:none}
+.bit{position:fixed;top:-20px;font-size:24px;color:#ffd21f;pointer-events:none;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.tape div,.bit{animation:none}.bit{display:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="tape" aria-hidden="true"><div>BINGSTORE ★ ROBUX ★ BINGSTORE ★ ROBUX ★ BINGSTORE ★ ROBUX ★ BINGSTORE ★ ROBUX ★ </div></div>
+<h1><span>BING</span><span>STORE</span></h1>
+<p>Dah beli Robux? Bagitahu kami macam mana servis tadi.</p>
+<p id="summary" style="font-size:1.3rem;font-weight:900;color:#ffd21f" hidden></p>
+<form id="f">
+  <fieldset>
+    <legend>Rating</legend>
+    <div class="stars">
+      <input type="radio" name="rating" id="s5" value="5" required><label for="s5" aria-label="5 bintang">★</label>
+      <input type="radio" name="rating" id="s4" value="4"><label for="s4" aria-label="4 bintang">★</label>
+      <input type="radio" name="rating" id="s3" value="3"><label for="s3" aria-label="3 bintang">★</label>
+      <input type="radio" name="rating" id="s2" value="2"><label for="s2" aria-label="2 bintang">★</label>
+      <input type="radio" name="rating" id="s1" value="1"><label for="s1" aria-label="1 bintang">★</label>
+    </div>
+  </fieldset>
+  <label for="nama">Nama (tak wajib)</label>
+  <input type="text" id="nama" name="nama" maxlength="40">
+  <label for="msg">Komen atau cadangan</label>
+  <textarea id="msg" name="komen" rows="4" placeholder="Contoh: Robux dah masuk, seller reply cepat. Recommended!" maxlength="500" required></textarea>
+  <label for="gambar">Gambar bukti dah dapat (tak wajib, max 5 MB)</label>
+  <p style="margin:0 0 8px;font-size:.9rem">Contoh: screenshot baki Robux atau item yang dah diterima. Tutup username dan info peribadi dulu.</p>
+  <input type="file" id="gambar" accept="image/*">
+  <img id="preview" alt="Gambar yang dipilih" hidden style="max-width:100%;margin-top:10px;border-radius:8px">
+  <button>Hantar feedback</button>
+  <p id="status" role="status"></p>
+</form>
+<h2>Apa kata pembeli</h2>
+<div id="list">Tengah muat…</div>
+</main>
+<script>
+// Dari Supabase: Project URL dan publishable (anon) key. JANGAN letak secret key.
+const SB_URL = "";
+const SB_KEY = "";
+// Dari Cloudinary: cloud name dan upload preset (unsigned)
+const CLOUD_NAME = "";
+const UPLOAD_PRESET = "";
+
+const pic = document.getElementById("gambar");
+const preview = document.getElementById("preview");
+pic.addEventListener("change", () => {
+  const file = pic.files[0];
+  preview.hidden = !file;
+  if (file) preview.src = URL.createObjectURL(file);
+});
+
+const f = document.getElementById("f");
+const s = document.getElementById("status");
+f.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!SB_URL || !SB_KEY) { s.textContent = "Belum disambung: isi SB_URL dan SB_KEY dulu."; return; }
+  const file = pic.files[0];
+  if (file && file.size > 5 * 1024 * 1024) { s.textContent = "Gambar lebih 5 MB. Pilih yang kecil sikit."; return; }
+  if (file && (!CLOUD_NAME || !UPLOAD_PRESET)) { s.textContent = "Upload gambar belum disambung."; return; }
+  const b = f.querySelector("button");
+  b.disabled = true;
+  s.textContent = "Tengah hantar…";
+  try {
+    const data = new FormData(f);
+    if (file) {
+      const up = new FormData();
+      up.append("file", file);
+      up.append("upload_preset", UPLOAD_PRESET);
+      const res = await fetch("https://api.cloudinary.com/v1_1/" + CLOUD_NAME + "/image/upload", { method: "POST", body: up });
+      if (!res.ok) throw new Error();
+      data.append("gambar", (await res.json()).secure_url);
+    }
+    const r = await fetch(SB_URL + "/rest/v1/feedback", {
+      method: "POST",
+      headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(Object.fromEntries(data))
+    });
+    if (!r.ok) throw new Error();
+    f.reset();
+    for (let i = 0; i < 40; i++) {
+      const c = document.createElement("span");
+      c.className = "bit";
+      c.textContent = "★";
+      c.style.left = Math.random() * 95 + "vw";
+      c.style.animationDelay = Math.random() * .6 + "s";
+      document.body.append(c);
+      setTimeout(() => c.remove(), 2600);
+    }
+    preview.hidden = true;
+    s.textContent = "Terima kasih! Feedback akan keluar lepas disemak.";
+  } catch {
+    s.textContent = "Tak berjaya hantar. Cek internet dan cuba lagi.";
+  }
+  b.disabled = false;
+});
+
+const list = document.getElementById("list");
+function add(tag, text, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+async function load() {
+  if (!SB_URL || !SB_KEY) { list.textContent = "Belum ada feedback."; return; }
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/feedback?select=rating,nama,komen,gambar,created_at&order=created_at.desc&limit=30", { headers: { apikey: SB_KEY } });
+    if (!r.ok) throw new Error();
+    const rows = await r.json();
+    list.textContent = rows.length ? "" : "Belum ada feedback.";
+    for (const x of rows) {
+      const card = add("div", "", list);
+      card.className = "card";
+      add("strong", "★".repeat(x.rating) + " " + (x.nama || "Pembeli"), card);
+      add("p", x.komen, card);
+      add("small", new Date(x.created_at).toLocaleString("ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }), card).style.cssText = "display:block;color:#666;margin-top:6px";
+      if (x.gambar) { const img = add("img", "", card); img.src = x.gambar; img.alt = "Gambar feedback"; img.loading = "lazy"; }
+    }
+  } catch { list.textContent = "Tak dapat muat feedback. Cuba refresh."; }
+}
+load();
+
+async function summary() {
+  if (!SB_URL || !SB_KEY) return;
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/feedback?select=rating", { headers: { apikey: SB_KEY, Prefer: "count=exact" } });
+    if (!r.ok) return;
+    const rows = await r.json();
+    if (!rows.length) return;
+    const total = Number((r.headers.get("content-range") || "").split("/")[1]) || rows.length;
+    const avg = rows.reduce((sum, x) => sum + x.rating, 0) / rows.length;
+    const el = document.getElementById("summary");
+    el.textContent = "★ " + avg.toFixed(1) + " / 5 daripada " + total + " feedback";
+    el.hidden = false;
+  } catch {}
+}
+summary();
+</script>
+</body>
+</html>
