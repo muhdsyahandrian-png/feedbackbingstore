@@ -78,6 +78,7 @@ footer h2{text-align:center;margin:16px 0 12px}
 section{animation:in .35s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){section{animation:none}}
+.reply{margin-top:12px;padding:10px 12px;background:#fff8db;border-left:4px solid #fbdc5c;border-radius:8px;font-size:.92rem}
 </style>
 </head>
 <body>
@@ -195,7 +196,7 @@ document.getElementById("more").onclick = () => { shown += 5; page(); };
 async function load() {
   if (!SB_URL || !SB_KEY) { list.textContent = "Belum ada feedback."; return; }
   try {
-    const r = await fetch(SB_URL + "/rest/v1/feedback?select=rating,nama,komen,gambar,created_at&order=created_at.desc&limit=200", { headers: { apikey: SB_KEY } });
+    const r = await fetch(SB_URL + "/rest/v1/feedback?select=rating,nama,komen,gambar,created_at,balasan&order=created_at.desc&limit=200", { headers: { apikey: SB_KEY } });
     if (!r.ok) throw new Error();
     const rows = await r.json();
     list.textContent = rows.length ? "" : "Belum ada feedback.";
@@ -212,6 +213,11 @@ async function load() {
       add("span", "★".repeat(5 - x.rating), stars);
       stars.setAttribute("aria-label", x.rating + " daripada 5 bintang");
       add("p", x.komen, card);
+      if (x.balasan) {
+        const rb = add("div", "", card); rb.className = "reply";
+        add("strong", "Balasan Bing Store", rb);
+        add("p", x.balasan, rb);
+      }
       if (x.gambar) {
         const btn = add("button", "", card);
         btn.type = "button"; btn.className = "thumb"; btn.setAttribute("aria-label", "Buka gambar");
